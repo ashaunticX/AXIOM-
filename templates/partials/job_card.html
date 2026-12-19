@@ -1,0 +1,105 @@
+{% set status_colors = {
+    'pending': 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
+    'running': 'bg-blue-500/20 text-blue-400 border-blue-500/30 pulse',
+    'completed': 'bg-green-500/20 text-green-400 border-green-500/30',
+    'failed': 'bg-red-500/20 text-red-400 border-red-500/30'
+} %}
+
+<div id="job-{{ job.job_id }}" class="bg-slate-900/50 border border-slate-700 rounded-2xl p-6 slide-in" hx-get="/api/job/{{ job.job_id }}" hx-trigger="every 2s" hx-swap="outerHTML">
+    <div class="flex items-start justify-between gap-4 mb-4">
+        <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-3 mb-2">
+                <span class="text-lg font-mono text-slate-300">{{ job.topic[:60] }}{% if job.topic|length > 60 %}...{% endif %}</span>
+                <span class="px-3 py-1 rounded-full text-xs font-mono font-medium border {{ status_colors.get(job.status, '') }}">
+                    {{ job.status.upper() }}
+                </span>
+            </div>
+            <div class="text-sm text-slate-500 font-mono">{{ job.created_at[:19].replace('T', ' ') }}</div>
+        </div>
+    </div>
+
+    {% if job.status == 'running' %}
+    <div class="space-y-3">
+        <div class="flex items-center gap-3 text-sm text-slate-400">
+            <div class="w-8 h-8 rounded-full border-2 border-blue-500 border-t-transparent animate-spin"></div>
+            <span>Orchestrating agents...</span>
+        </div>
+        <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-blue-500 to-purple-500 animate-pulse" style="width: 100%"></div>
+        </div>
+    </div>
+
+    {% elif job.status == 'completed' and job.quality %}
+    <!-- Quality Metrics Dashboard -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+        <div class="bg-slate-800/50 rounded-xl p-3 border border-slate-700">
+            <div class="text-2xl font-bold font-mono text-green-400">{{ job.quality.confidence_score }}/10</div>
+            <div class="text-xs text-slate-500">Judge Confidence</div>
+        </div>
+        <div class="bg-slate-800/50 rounded-xl p-3 border border-slate-700">
+            <div class="text-2xl font-bold font-mono text-blue-400">{{ job.quality.sections_completed }}/3</div>
+            <div class="text-xs text-slate-500">Sections Done</div>
+        </div>
+        <div class="bg-slate-800/50 rounded-xl p-3 border border-slate-700">
+            <div class="text-2xl font-bold font-mono text-purple-400">{{ job.quality.total_retries }}</div>
+            <div class="text-xs text-slate-500">Total Retries</div>
+        </div>
+        <div class="bg-slate-800/50 rounded-xl p-3 border border-slate-700">
+            <div class="text-2xl font-bold font-mono text-yellow-400">{{ job.quality.execution_time_seconds }}s</div>
+            <div class="text-xs text-slate-500">Exec Time</div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+        <div class="bg-slate-800/50 rounded-xl p-3 border border-slate-700">
+            <div class="text-2xl font-bold font-mono text-cyan-400">{{ job.quality.word_count }}</div>
+            <div class="text-xs text-slate-500">Words</div>
+        </div>
+        <div class="bg-slate-800/50 rounded-xl p-3 border border-slate-700">
+            <div class="text-2xl font-bold font-mono text-orange-400">{{ job.quality.sources_cited }}</div>
+            <div class="text-xs text-slate-500">Citations</div>
+        </div>
+        <div class="bg-slate-800/50 rounded-xl p-3 border border-slate-700">
+            <div class="text-2xl font-bold font-mono text-red-400">{{ job.quality.sections_failed }}</div>
+            <div class="text-xs text-slate-500">Failed</div>
+        </div>
+        <div class="bg-slate-800/50 rounded-xl p-3 border border-slate-700">
+            <div class="text-2xl font-bold font-mono text-slate-400">{{ job.quality.judge_recommendations|length }}</div>
+            <div class="text-xs text-slate-500">Recommendations</div>
+        </div>
+    </div>
+
+    {% if job.quality.judge_recommendations %}
+    <div class="mb-4 p-3 bg-slate-800/50 rounded-xl border border-slate-700">
+        <div class="text-xs font-mono text-slate-400 mb-2">Judge Recommendations:</div>
+        <ul class="space-y-1 text-sm text-slate-300">
+            {% for rec in job.quality.judge_recommendations %}
+            <li class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+                {{ rec }}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <button
+        hx-get="/api/job/{{ job.job_id }}/report"
+        hx-target="#report-modal"
+        hx-swap="innerHTML"
+        class="w-full py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-medium rounded-xl hover:from-blue-500 hover:to-purple-500 transition-all shadow-lg shadow-blue-500/25"
+    >
+        View Full Report →
+    </button>
+
+    {% elif job.status == 'failed' %}
+    <div class="p-4 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-sm">
+        Error: {{ job.error }}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal for report -->
+<div id="report-modal"></div>
