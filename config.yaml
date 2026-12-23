@@ -1,6 +1,6 @@
 pipeline:
-  max_retries: 1
-  worker_timeout: 30
+  max_retries: 2
+  worker_timeout: 60
   judge_threshold: 7
 
 workers:
@@ -8,7 +8,7 @@ workers:
     name: "Foundations Analyst"
     description: "Analyzes core technical foundations"
     retry_policy: "standard"
-    max_retries: 1
+    max_retries: 2
   - id: "W2"
     name: "Trends Surveyor"
     description: "Surveys recent breakthroughs and trends"
@@ -18,4 +18,4 @@ workers:
     name: "Applications Researcher"
     description: "Identifies real-world applications and case studies"
     retry_policy: "standard"
-    max_retries: 1
+    max_retries: 2

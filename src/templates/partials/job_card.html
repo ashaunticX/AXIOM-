@@ -1,0 +1,163 @@
+{# Job Card Partial - Renders individual job status #}
+{% set job = job %}
+<div id="job-{{ job.job_id }}" class="card-glass rounded-2xl p-6 space-y-6" hx-get="/api/job/{{ job.job_id }}" hx-trigger="every 2s" hx-swap="outerHTML">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h2 class="font-mono text-xl font-bold text-slate-100">{{ job.topic }}</h2>
+            <p class="text-sm text-slate-500 mt-1">Started {{ (job.created_at | string)[:10] }} • Job ID: <span class="font-mono text-xs">{{ job.job_id[-8:] }}</span></p>
+        </div>
+        <div class="flex items-center gap-4">
+            {% if job.status == "running" %}
+            <span class="flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-400 text-sm font-medium">
+                <span class="spinner w-4 h-4 rounded-full border-2"></span>
+                Running
+            </span>
+            {% elif job.status == "completed" %}
+            <span class="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-sm font-medium">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                Completed
+            </span>
+            {% elif job.status == "failed" %}
+            <span class="flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/20 text-red-400 text-sm font-medium">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                Failed
+            </span>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if job.status == "running" %}
+    <!-- Pipeline Stage Visualization -->
+    <div class="space-y-4">
+        <h3 class="font-mono text-sm uppercase tracking-wider text-slate-500">Pipeline Stages</h3>
+        <div class="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-2">
+            {% for stage in ["Planning", "Research", "Judging", "Complete"] %}
+            <div class="flex items-center flex-shrink-0">
+                <div class="w-32 text-center">
+                    <div class="font-mono text-xs text-slate-500 mb-1">{{ stage }}</div>
+                    <div class="w-full h-2 rounded-full bg-slate-800">
+                        <div class="h-full rounded-full quality-bar" style="width: {{ 25 * loop.index }}%;"></div>
+                    </div>
+                </div>
+                {% if not loop.last %}
+                <svg class="w-6 h-6 text-slate-700 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Worker Status Cards -->
+        {% if job.state and job.state.planned_tasks %}
+        <h3 class="font-mono text-sm uppercase tracking-wider text-slate-500">Parallel Workers</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {% for task in job.state.planned_tasks %}
+            {% set worker_id = task.assignee %}
+            {% set status = task.status %}
+            <div class="worker-card card-glass rounded-xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-mono font-semibold text-indigo-400">{{ worker_id }}</span>
+                    {% if status == "completed" %}
+                    <span class="flex items-center gap-1 text-emerald-400 text-sm">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                        Done
+                    </span>
+                    {% elif status == "failed" %}
+                    <span class="flex items-center gap-1 text-red-400 text-sm">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        Failed
+                    </span>
+                    {% elif status == "in_progress" %}
+                    <span class="flex items-center gap-1 text-amber-400 text-sm pulse">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Running
+                    </span>
+                    {% else %}
+                    <span class="text-slate-500 text-sm">Pending</span>
+                    {% endif %}
+                </div>
+                <p class="text-slate-400 text-sm line-clamp-2">{{ task.description[:80] }}{% if task.description|length > 80 %}...{% endif %}</p>
+                {% if task.retry_count and task.retry_count > 0 %}
+                <div class="mt-2 text-xs text-amber-400 flex items-center gap-1">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    Retries: {{ task.retry_count }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    {% elif job.status == "completed" %}
+    <!-- Quality Metrics Dashboard -->
+    {% if job.quality %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card-glass rounded-xl p-4">
+            <div class="text-slate-500 text-sm mb-1">Judge Score</div>
+            <div class="font-mono text-3xl font-bold {% if job.quality.judge_score and job.quality.judge_score >= 7 %}text-emerald-400{% elif job.quality.judge_score and job.quality.judge_score >= 5 %}text-amber-400{% else %}text-red-400{% endif %}">
+                {{ job.quality.judge_score or "—" }}
+                <span class="text-lg font-normal text-slate-500">/10</span>
+            </div>
+        </div>
+        <div class="card-glass rounded-xl p-4">
+            <div class="text-slate-500 text-sm mb-1">Workers Completed</div>
+            <div class="font-mono text-3xl font-bold text-indigo-400">
+                {{ job.quality.workers_completed }}/{{ job.quality.total_workers }}
+            </div>
+        </div>
+        <div class="card-glass rounded-xl p-4">
+            <div class="text-slate-500 text-sm mb-1">Execution Time</div>
+            <div class="font-mono text-3xl font-bold text-purple-400">
+                {{ job.quality.execution_time_seconds }}s
+            </div>
+        </div>
+        <div class="card-glass rounded-xl p-4">
+            <div class="text-slate-500 text-sm mb-1">Report Length</div>
+            <div class="font-mono text-3xl font-bold text-cyan-400">
+                {{ job.quality.word_count }} words
+            </div>
+        </div>
+    </div>
+
+    <!-- Judge Recommendations -->
+    {% if job.quality.judge_recommendations %}
+    <div class="card-glass rounded-xl p-4">
+        <h4 class="font-mono text-sm uppercase tracking-wider text-slate-500 mb-3">Judge Recommendations</h4>
+        <ul class="space-y-2">
+            {% for rec in job.quality.judge_recommendations %}
+            <li class="flex items-start gap-3 text-slate-300 text-sm">
+                <svg class="w-4 h-4 mt-0.5 text-emerald-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                {{ rec }}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <!-- View Report Button -->
+    <div class="pt-4 border-t border-slate-800">
+        <button
+            hx-get="/api/job/{{ job.job_id }}/report"
+            hx-target="#report-{{ job.job_id }}"
+            hx-swap="innerHTML"
+            class="btn-primary w-full py-3 rounded-xl font-semibold text-white flex items-center justify-center gap-2"
+        >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            View Full Report
+        </button>
+    </div>
+    {% endif %}
+
+    {% elif job.status == "failed" %}
+    <div class="card-glass rounded-xl p-4 border border-red-500/30">
+        <h4 class="font-mono text-sm uppercase tracking-wider text-red-400 mb-2">Error</h4>
+        <pre class="font-mono text-sm text-red-300 overflow-x-auto">{{ job.error }}</pre>
+    </div>
+    {% endif %}
+
+    <!-- Report Container -->
+    <div id="report-{{ job.job_id }}"></div>
+</div>

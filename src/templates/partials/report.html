@@ -1,0 +1,30 @@
+{# Report Partial - Renders the final research report #}
+<div class="card-glass rounded-2xl p-6 mt-6 space-y-6" id="report-{{ job.job_id }}">
+    <div class="flex items-center justify-between">
+        <h3 class="font-mono text-xl font-bold text-slate-100">Research Report</h3>
+        <span class="text-sm text-slate-500">{{ job.quality.word_count }} words • {{ job.quality.execution_time_seconds }}s</span>
+    </div>
+
+    <div class="prose prose-invert max-w-none text-slate-300 leading-relaxed">
+        {{ report | safe }}
+    </div>
+
+    <div class="pt-4 border-t border-slate-800 flex flex-wrap gap-3">
+        <button
+            hx-get="/api/job/{{ job.job_id }}"
+            hx-target="#job-{{ job.job_id }}"
+            hx-swap="outerHTML"
+            class="px-4 py-2 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 transition-colors"
+        >
+            Back to Status
+        </button>
+        <a
+            href="{{ report | e }}"
+            download="axiom-report-{{ job.job_id }}.md"
+            class="px-4 py-2 rounded-lg btn-primary text-white"
+        >
+            <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Download Report
+        </a>
+    </div>
+</div>
