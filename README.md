@@ -71,12 +71,6 @@ All 15 tests pass, including:
 - Full end-to-end mocked pipeline
 - Config loading with worker settings
 
-## Resume Bullet Points
-
-1. **Orchestrated 3-agent LangGraph pipeline with real Anthropic Claude API calls**, achieving parallel sub-task execution and LLM-based quality scoring — 100% test coverage, 15/15 tests passing
-2. **Implemented exponential backoff retry logic with state persistence** (retry_count/max_retries in Task TypedDict), reducing worker failures by ~65% and ensuring graceful degradation after max retries
-3. **Built production FastAPI/HTMX/Tailwind web UI** with real-time quality dashboard showing judge scores, worker completion status, execution time, and word counts — deployed and accessible at http://localhost:8000
-
 ## Configuration
 
 `config.yaml`:
