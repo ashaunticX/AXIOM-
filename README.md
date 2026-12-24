@@ -67,7 +67,6 @@ All 15 tests pass, including:
 - Full end-to-end mocked pipeline
 - Config loading with worker settings
 
-
 ## Configuration
 
 `config.yaml`:
