@@ -9,7 +9,7 @@ AXIOM decomposes complex research topics into parallel sub-tasks, executes them 
 ## Key Features
 
 - **True Parallel Execution**: LangGraph StateGraph with async fan-out — three workers execute concurrently, not sequentially
-- **Real Anthropic API Calls**: Workers call Claude 3.5 Sonnet via the Anthropic SDK; no mock/simulate logic
+- **Real Anthropic API Calls**: Workers call Claude 5.6 Sonnet via the Anthropic SDK; no mock/simulate logic
 - **Structured LLM Judging**: Pydantic-validated `JudgeResult` model with confidence scores (1-10) and recommendations
 - **Exponential Backoff Retry**: `tenacity` decorator with `@retry(wait_exponential=...)` — 3 total attempts per worker (initial + 2 retries)
 - **Configurable via YAML**: `config.yaml` controls max_retries, worker_timeout, judge_threshold, and worker IDs (W1/W2/W3)
@@ -21,7 +21,7 @@ AXIOM decomposes complex research topics into parallel sub-tasks, executes them 
 ```
 Planner → [Worker 1] Worker [Worker 2] Worker [Worker 3] → Judge → Report
      │              (parallel LangGraph fan-out)             │
-     └─ Decomposes topic into 3 sub-tasks via Claude 3.5 Haiku
+     └─ Decomposes topic into 3 sub-tasks via Claude 5.5 Haiku
 ```
 
 ## Installation
@@ -54,12 +54,8 @@ src/
 ├── models.py      # Pydantic models (Task, JudgeResult, PipelineState)
 ├── ui.py          # FastAPI web UI with HTMX real-time updates
 ├── config.yaml    # Pipeline parameters
-└── requirements.txt  # Dependencies
-
-templates/
-├── index.html     # Main UI page
-├── partials/job_card.html  # Job status partial
-└── partials/report.html    # Final report partial
+├── requirements.txt  # Dependencies
+└── templates/     # UI Templates
 ```
 
 ## Test Results

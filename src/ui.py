@@ -82,7 +82,7 @@ def calculate_quality_metrics(state: Dict, exec_time: float) -> QualityMetrics:
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     """Serve the main UI page."""
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(request, "index.html", {})
 
 
 @app.post("/api/pipeline/run", response_class=HTMLResponse)
@@ -102,7 +102,7 @@ async def run_pipeline_endpoint(request: Request, topic: str = Form(...)):
     # Run pipeline in background
     asyncio.create_task(run_pipeline_background(job_id, topic))
 
-    return templates.TemplateResponse("partials/job_card.html", {"request": request, "job": jobs[job_id]})
+    return templates.TemplateResponse(request, "partials/job_card.html", {"job": jobs[job_id]})
 
 
 async def run_pipeline_background(job_id: str, topic: str):
@@ -128,7 +128,7 @@ async def get_job(request: Request, job_id: str):
     job = jobs.get(job_id)
     if not job:
         return HTMLResponse("Job not found", status_code=404)
-    return templates.TemplateResponse("partials/job_card.html", {"request": request, "job": job})
+    return templates.TemplateResponse(request, "partials/job_card.html", {"job": job})
 
 
 @app.get("/api/job/{job_id}/report", response_class=HTMLResponse)
@@ -141,8 +141,7 @@ async def get_report(request: Request, job_id: str):
     judge_result = job["state"].get("judge_result", {})
     report = judge_result.get("final_report", "No report generated")
 
-    return templates.TemplateResponse("partials/report.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "partials/report.html", {
         "job": job,
         "report": report
     })
